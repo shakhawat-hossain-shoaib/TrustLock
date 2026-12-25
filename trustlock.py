@@ -1,14 +1,22 @@
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
-import yaml
-import requests
-
+import tempfile
+import time
+import tomllib
 from pathlib import Path
+
+import requests
+import yaml
 from rich.console import Console
 from rich.table import Table
+
+from cli.accounts import create_wallets, identities
+from cli.policy import manage
+from cli.validator import show
 
 console = Console()
 
@@ -114,42 +122,110 @@ def generate_keys(nodes):
     )
 
 
-def generate_peers(nodes):
+NODE_FLAG = "BESU_PERMISSIONS_NODES_CONFIG_FILE_ENABLED"
 
+
+def get_enodes(nodes):
     enodes = []
-
+    keys = set()
     for i in range(1, nodes + 1):
-
         path = NETWORK / "nodes" / f"node{i}" / "data" / "key.pub"
+        key = path.read_text().strip().lower().removeprefix("0x")
+        if not re.fullmatch("[0-9a-f]{128}", key) or key in keys:
+            raise ValueError(f"Invalid or duplicate public key in {path}")
+        keys.add(key)
+        enodes.append(f"enode://{key}@172.29.0.{10+i}:30303")
+    return enodes
 
-        public_key = path.read_text().strip().removeprefix("0x")
 
-        if len(public_key) != 128:
-            raise ValueError(f"Invalid public key for node{i}")
-
-        ip = f"172.29.0.{10+i}"
-
-        enode = f"enode://{public_key}@{ip}:30303"
-
-        enodes.append(enode)
-
+def generate_peers(nodes):
+    enodes = get_enodes(nodes)
     for i in range(nodes):
-
-        peers = [
-            enodes[j]
-            for j in range(nodes)
-            if i != j
-        ]
-
-        path = (
-            NETWORK / "nodes" /
-            f"node{i+1}" / "data" / "static-nodes.json"
-        )
-
-        with open(path, "w") as file:
-            json.dump(peers, file, indent=4)
-
+        path = NETWORK / "nodes" / f"node{i+1}" / "data" / "static-nodes.json"
+        path.write_text(json.dumps(enodes[:i] + enodes[i+1:], indent=4))
     console.print("[green]Full mesh configuration created[/green]")
+
+
+def permission_plan(nodes):
+    compose_file = NETWORK / "docker-compose.yml"
+    compose = yaml.safe_load(compose_file.read_text())
+    services = compose["services"]
+    expected = {f"node{i}" for i in range(1, nodes + 1)}
+    if set(services) != expected:
+        raise ValueError("Compose services differ from network.json. Check your devnet.")
+    enodes = get_enodes(nodes)
+    plan = []
+    for i in range(1, nodes + 1):
+        name = f"node{i}"
+        service = services[name]
+        env = service["environment"]
+        folder = NETWORK / "nodes" / name / "data"
+        if (env.get("BESU_P2P_HOST") != f"172.29.0.{10+i}"
+                or str(env.get("BESU_P2P_PORT")) != "30303"
+                or env.get("BESU_DATA_PATH") != "/data"
+                or f"./nodes/{name}/data:/data" not in service["volumes"]):
+            raise ValueError(f"Unexpected network or mount settings for {name}")
+        static = json.loads((folder / "static-nodes.json").read_text())
+        if sorted(static) != sorted(enodes[:i-1] + enodes[i:]):
+            raise ValueError(f"{name} static peers do not match the validator public keys")
+        path = folder / "permissions_config.toml"
+        if path.is_symlink():
+            raise ValueError(f"Refusing symlink: {path}")
+        matches = False
+        if path.exists():
+            policy = tomllib.loads(path.read_text())
+            allowed = policy.get("nodes-allowlist")
+            if not isinstance(allowed, list) or sorted(allowed) != sorted(enodes):
+                raise ValueError(f"Existing policy differs at {path}. Review it manually.")
+            matches = True
+        plan.append((name, env, path, matches))
+    return compose_file, compose, enodes, plan
+
+
+def permissions(nodes, mode, *, fresh=False):
+    compose_file, compose, enodes, plan = permission_plan(nodes)
+    enabled = lambda env: str(env.get(NODE_FLAG, "")).lower() == "true"
+    if mode == "status":
+        table = Table(title="Node permissions on disk")
+        for column in ("Service", "Compose flag", "Allowed peers"):
+            table.add_column(column)
+        for name, env, path, matches in plan:
+            table.add_row(name, "ON" if enabled(env) else "OFF",
+                          str(len(enodes)) if matches else "Missing file")
+        console.print(table)
+        return all(enabled(env) and matches for _, env, _, matches in plan)
+
+    changes = {path: "nodes-allowlist = " + json.dumps(enodes, indent=4) + "\n"
+               for _, _, path, matches in plan if not matches}
+    if any(not enabled(env) for _, env, _, _ in plan):
+        for _, env, _, _ in plan:
+            env[NODE_FLAG] = "true"
+        changes[compose_file] = yaml.safe_dump(compose, sort_keys=False)
+    if not changes:
+        console.print("All node allowlists and Compose settings already match.")
+        return True
+    if not fresh:
+        backup = NETWORK / "permission-backups" / str(time.time_ns())
+        backup.mkdir(parents=True, mode=0o700)
+        shutil.copy2(compose_file, backup / compose_file.name)
+        console.print(f"Compose backup: {backup / compose_file.name}", markup=False)
+    previous = {}
+    try:
+        for path, content in changes.items():
+            previous[path] = path.read_bytes() if path.exists() else None
+            with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+                tmp.write(content.encode())
+            os.replace(tmp.name, path)
+        docker_command("config", "--quiet")
+    except (Exception, KeyboardInterrupt):
+        for path, data in reversed(list(previous.items())):
+            if data is None:
+                path.unlink(missing_ok=True)
+            else:
+                path.write_bytes(data)
+        raise
+    console.print(f"Configured {nodes} node allowlists. Run python3 trustlock.py start to apply.")
+    return True
 
 
 def generate_compose(nodes, chain_id):
@@ -236,6 +312,7 @@ def initialize(nodes, chain_id, block_time):
     generate_keys(nodes)
     generate_peers(nodes)
     generate_compose(nodes, chain_id)
+    permissions(nodes, "nodes", fresh=True)
 
     settings = {
         "nodes": nodes,
@@ -258,124 +335,149 @@ def docker_command(*args):
     )
 
 
-def rpc(port, method, params=None):
+def manage_node(action, node):
+    docker_command(action, f"node{node}")
+    console.print(f"[green]Node {node} · {action} command completed[/green]")
 
+
+def rpc(port, method, params=None):
     response = requests.post(
         f"http://127.0.0.1:{port}",
-        json={
-            "jsonrpc": "2.0",
-            "method": method,
-            "params": params or [],
-            "id": 1
-        },
-        timeout=3
+        json={"jsonrpc": "2.0", "method": method, "params": params or [], "id": 1},
+        timeout=3,
     )
-
     response.raise_for_status()
-
     data = response.json()
-
-    if "error" in data:
-        raise ValueError(data["error"]["message"])
-
+    if not isinstance(data, dict) or data.get("result") is None:
+        message = data.get("error", "Missing result") if isinstance(data, dict) else "Invalid response"
+        raise ValueError(f"{method} failed: {message}")
     return data["result"]
 
 
-def status():
+def inspect_node(node):
+    port = 9544 + node
+    chain = int(rpc(port, "eth_chainId"), 16)
+    peers = int(rpc(port, "net_peerCount"), 16)
+    version = rpc(port, "web3_clientVersion")
+    syncing = rpc(port, "eth_syncing")
+    block = rpc(port, "eth_getBlockByNumber", ["latest", False])
+    validators = rpc(port, "qbft_getValidatorsByBlockNumber", [block["number"]])
 
-    with open(NETWORK / "config" / "network.json") as file:
-        settings = json.load(file)
+    table = Table(title=f"TrustLock Node {node}")
+    table.add_column("Property", style="cyan")
+    table.add_column("Value", overflow="fold")
+    fields = {
+        "IP Address": f"172.29.0.{10 + node}",
+        "RPC Port": port,
+        "Chain ID": chain,
+        "Connected Peers": peers,
+        "Block Height": int(block["number"], 16),
+        "Validators": len(validators),
+        "Syncing": syncing,
+        "Client Version": version,
+        "Latest Block Hash": block["hash"],
+        "Parent Hash": block["parentHash"],
+        "Transactions": len(block["transactions"]),
+        "Gas Used": int(block["gasUsed"], 16),
+    }
+    for key, value in fields.items():
+        table.add_row(key, str(value))
+    console.print(table)
 
+
+def status(nodes):
     table = Table(title="TrustLock Blockchain Network")
+    for column in ("Node", "IP Address", "RPC", "Peers", "Block", "Status"):
+        table.add_column(column)
 
-    table.add_column("Node")
-    table.add_column("IP Address")
-    table.add_column("RPC")
-    table.add_column("Peers")
-    table.add_column("Block")
-    table.add_column("Status")
-
-    for i in range(1, settings["nodes"] + 1):
-
+    for i in range(1, nodes + 1):
         port = 9544 + i
-        ip = f"172.29.0.{10+i}"
-
+        ip = f"172.29.0.{10 + i}"
         try:
-
             peers = int(rpc(port, "net_peerCount"), 16)
             block = int(rpc(port, "eth_blockNumber"), 16)
-
-            table.add_row(
-                f"Node {i}",
-                ip,
-                str(port),
-                str(peers),
-                str(block),
-                "[green]ONLINE[/green]"
-            )
-
-        except (requests.RequestException, ValueError, KeyError):
-
-            table.add_row(
-                f"Node {i}",
-                ip,
-                str(port),
-                "-",
-                "-",
-                "[red]UNAVAILABLE[/red]"
-            )
-
+            table.add_row(f"Node {i}", ip, str(port), str(peers), str(block), "[green]ONLINE[/green]")
+        except (requests.RequestException, ValueError, TypeError, KeyError):
+            table.add_row(f"Node {i}", ip, str(port), "-", "-", "[red]UNAVAILABLE[/red]")
     console.print(table)
 
 
 def main():
-
-    parser = argparse.ArgumentParser(
-        description="TrustLock Blockchain Network Manager"
-    )
-
-    commands = parser.add_subparsers(
-        dest="command",
-        required=True
-    )
-
-    init = commands.add_parser("init")
-
+    parser = argparse.ArgumentParser(description="TrustLock Blockchain Network Manager")
+    commands = parser.add_subparsers(dest="command", required=True)
+    init = commands.add_parser("init", help="Create a fresh development network")
     init.add_argument("--nodes", type=int, default=4)
     init.add_argument("--chain-id", type=int, default=202613)
     init.add_argument("--block-time", type=int, default=2)
 
-    commands.add_parser("start")
-    commands.add_parser("stop")
-    commands.add_parser("restart")
-    commands.add_parser("status")
+    actions = {"start": ("up", "-d"), "stop": ("stop",), "restart": ("restart",)}
+    for action in actions:
+        commands.add_parser(action, help=f"{action.capitalize()} the whole network")
+        single = commands.add_parser(f"{action}-node", help=f"{action.capitalize()} one existing container")
+        single.add_argument("node", type=int)
 
-    logs = commands.add_parser("logs")
+    commands.add_parser("status", help="Show RPC availability, peers and height")
+    logs = commands.add_parser("logs", help="Follow logs for a single node")
     logs.add_argument("--node", type=int, required=True)
-
+    inspect = commands.add_parser("inspect-node", help="Show node and latest block details")
+    inspect.add_argument("node", type=int)
+    commands.add_parser("create-wallets", help="Create six local encrypted lab wallets")
+    commands.add_parser("list-accounts", help="List configured senders")
+    for action in ("allow-account", "remove-account", "check-account"):
+        commands.add_parser(action, help=action.replace("-", " ")).add_argument("address")
+    for cmd in ("list-nodes", "list-validators", "pending-votes"):
+        commands.add_parser(cmd, help=cmd.replace("-", " "))
+    perms = commands.add_parser("permissions", help="Manage local Besu node permissioning")
+    flags = perms.add_mutually_exclusive_group(required=True)
+    flags.add_argument("--accounts", dest="mode", action="store_const", const="accounts")
+    flags.add_argument("--nodes", dest="mode", action="store_const", const="nodes",
+                       help="Configure allowlists for every generated node")
+    flags.add_argument("--status", dest="mode", action="store_const", const="status",
+                       help="Verify saved allowlists and Compose flags")
     args = parser.parse_args()
 
     if args.command == "init":
         initialize(args.nodes, args.chain_id, args.block_time)
+        return
 
-    elif not (NETWORK / "config" / "network.json").exists():
-        parser.error("Initialize a network first")
+    config = NETWORK / "config" / "network.json"
+    if not config.is_file():
+        parser.error(f"Missing {config}. Check the script location and network setup.")
+    nodes = json.loads(config.read_text())["nodes"]
+    if hasattr(args, "node") and not 1 <= args.node <= nodes:
+        parser.error(f"Choose a node between 1 and {nodes}")
 
-    elif args.command == "start":
-        docker_command("up", "-d")
-
-    elif args.command == "stop":
-        docker_command("stop")
-
-    elif args.command == "restart":
-        docker_command("restart")
-
+    if args.command == "create-wallets":
+        create_wallets(NETWORK)
+        console.print("Created encrypted wallets for", ", ".join(identities(NETWORK)))
+        return
+    if args.command in ("list-nodes", "list-validators", "pending-votes"):
+        show(args.command, get_enodes(nodes), rpc)
+        return
+    if args.command in actions:
+        docker_command(*actions[args.command])
+    elif args.command == "permissions" or args.command.endswith(("-account", "-accounts")):
+        action = getattr(args, "mode", args.command)
+        if action in ("status", "nodes") and not permissions(nodes, action):
+            raise SystemExit(1)
+        if action != "nodes":
+            manage(NETWORK, lambda: permission_plan(nodes), docker_command, action,
+                   getattr(args, "address", None))
     elif args.command == "status":
-        status()
-
+        status(nodes)
     elif args.command == "logs":
         docker_command("logs", "-f", f"node{args.node}")
+    elif args.command == "inspect-node":
+        inspect_node(args.node)
+    else:
+        manage_node(args.command.split("-")[0], args.node)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        raise SystemExit(130)
+    except (OSError, subprocess.CalledProcessError, RuntimeError, ValueError, KeyError, TypeError) as error:
+        console.print(f"TrustLock error: {error}", style="red", markup=False)
+        raise SystemExit(1)
