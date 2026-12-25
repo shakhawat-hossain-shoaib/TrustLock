@@ -23,9 +23,9 @@ class PolicyTests(unittest.TestCase):
 
     def test_rollback(self):
         original = self.compose.read_bytes()
-        with patch.object(cli, "docker_command", side_effect=RuntimeError):
-            with self.assertRaises(RuntimeError):
-                cli.permissions(4, "nodes")
+        with (patch.object(cli, "docker_command", side_effect=RuntimeError),
+              self.assertRaises(RuntimeError)):
+            cli.permissions(4, "nodes")
         self.assertEqual(self.compose.read_bytes(), original)
         self.assertFalse(self.policy.exists())
 
@@ -42,8 +42,9 @@ class PolicyTests(unittest.TestCase):
                 cli.permissions(4, "nodes")
 
     def test_account_changes(self):
-        from cli.policy import manage, read_accounts
         from unittest.mock import Mock
+
+        from cli.policy import manage, read_accounts
 
         def load():
             return cli.permission_plan(4)

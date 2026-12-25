@@ -1,18 +1,19 @@
-import re
-import tempfile
-import time
-import tomllib
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
-import yaml
-import requests
-
+import tempfile
+import time
+import tomllib
 from pathlib import Path
+
+import requests
+import yaml
 from rich.console import Console
 from rich.table import Table
+
 from cli.accounts import create_wallets, identities
 from cli.policy import manage
 
