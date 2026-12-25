@@ -23,7 +23,7 @@ Check items only after validation. Use simulated TLT throughout. Preserve chain 
 - [x] 6 PostgreSQL migrations, nonce login, signature replay protection and session logout.
 - [x] 6 Build Express and PostgreSQL migrations, nonce sessions, authorization, validation, limits, health and OpenAPI.
 - [x] 6 Index historical and live events idempotently and reconcile escrow histories with RPC.
-- [ ] 7 Encrypt off-chain evidence, verify SHA-256 commitments and test access logs, tampering and upload limits.
+- [x] 7 Encrypt off-chain evidence, verify SHA-256 commitments and test access logs, tampering and upload limits.
 - [ ] 8 Build responsive React wallet and role dashboards, agreement actions, evidence, TLT, history and settings. Test MetaMask changes and accessibility.
 - [ ] 9 Add block and receipt explorer, live quorum and throughput charts, optional Prometheus and Grafana.
 

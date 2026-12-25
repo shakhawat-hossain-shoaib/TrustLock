@@ -76,6 +76,40 @@ export function docs(app: Express) {
       },
     };
   }
+  const evidencePath = "/escrows/{id}/evidence";
+  const parameter = (name: string) => ({
+    name,
+    in: "path",
+    required: true,
+    schema: { type: "string" },
+  });
+  const read = {
+    security: [{ bearer: [] }],
+    parameters: [parameter("id")],
+    responses: { "200": { description: "Participant evidence" } },
+  };
+  paths[evidencePath] = {
+    get: read,
+    post: {
+      ...read,
+      requestBody: {
+        required: true,
+        content: Object.fromEntries(
+          ["text/plain", "application/pdf", "image/png"].map((m) => [
+            m,
+            { schema: { type: "string", format: "binary" } },
+          ]),
+        ),
+      },
+      responses: {
+        "201": { description: "Encrypted evidence stored" },
+        "409": { description: "Missing or duplicate commitment" },
+      },
+    },
+  };
+  paths[evidencePath + "/{file}"] = {
+    get: { ...read, parameters: [parameter("id"), parameter("file")] },
+  };
   const spec = {
     openapi: "3.0.3",
     info: { title: "TrustLock", version: "0.1.0" },
