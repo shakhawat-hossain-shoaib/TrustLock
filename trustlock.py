@@ -4,6 +4,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import tomllib
@@ -15,6 +16,7 @@ from rich.console import Console
 from rich.table import Table
 
 from cli.accounts import create_wallets, identities
+from cli.membership import change
 from cli.policy import manage
 from cli.validator import show
 
@@ -427,6 +429,14 @@ def main():
         commands.add_parser(action, help=action.replace("-", " ")).add_argument("address")
     for cmd in ("list-nodes", "list-validators", "pending-votes"):
         commands.add_parser(cmd, help=cmd.replace("-", " "))
+    commands.add_parser("add-node", help="Provision and synchronize an observer")
+    commands.add_parser("remove-node", help="Retire the newest observer").add_argument("node", type=int)
+    for cmd in ("add-validator", "remove-validator"):
+        operation = commands.add_parser(cmd, help="Submit a QBFT membership proposal")
+        operation.add_argument("node", type=int)
+        voters = operation.add_mutually_exclusive_group(required=True)
+        voters.add_argument("--voter", type=int, help="Propose from this validator only")
+        voters.add_argument("--lab", action="store_true", help="Coordinate all eligible local votes")
     perms = commands.add_parser("permissions", help="Manage local Besu node permissioning")
     flags = perms.add_mutually_exclusive_group(required=True)
     flags.add_argument("--accounts", dest="mode", action="store_const", const="accounts")
@@ -447,6 +457,9 @@ def main():
     if hasattr(args, "node") and not 1 <= args.node <= nodes:
         parser.error(f"Choose a node between 1 and {nodes}")
 
+    if args.command in ("add-node", "remove-node", "add-validator", "remove-validator"):
+        change(args, sys.modules[__name__])
+        return
     if args.command == "create-wallets":
         create_wallets(NETWORK)
         console.print("Created encrypted wallets for", ", ".join(identities(NETWORK)))
