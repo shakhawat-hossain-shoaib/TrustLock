@@ -17,7 +17,7 @@ Check items only after validation. Use simulated TLT throughout. Preserve chain 
 
 ## Contracts and application
 - [x] 3 Pin Hardhat, TypeScript, ethers and OpenZeppelin. Compile for London, deploy a zero-fee smoke contract and export ABI and addresses.
-- [ ] 4 Deploy fixed 1M TLT, distribute and inspect balances. Test transfers, allowances and supply invariants.
+- [x] 4 Deploy fixed 1M TLT, distribute and inspect balances. Test transfers, allowances and supply invariants.
 - [ ] 5 Test agreement roles, deadlines, funding, delivery, cancellation, disputes, evidence commitments and arbitration timeouts.
 - [ ] 5 Verify settlement isolation, reentrancy defenses and locked balances with negative and randomized tests.
 - [ ] 6 Build Express and PostgreSQL migrations, nonce sessions, authorization, validation, limits, health and OpenAPI.
