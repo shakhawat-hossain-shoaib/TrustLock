@@ -16,6 +16,7 @@ from rich.table import Table
 
 from cli.accounts import create_wallets, identities
 from cli.policy import manage
+from cli.validator import show
 
 console = Console()
 
@@ -424,6 +425,8 @@ def main():
     commands.add_parser("list-accounts", help="List configured senders")
     for action in ("allow-account", "remove-account", "check-account"):
         commands.add_parser(action, help=action.replace("-", " ")).add_argument("address")
+    for cmd in ("list-nodes", "list-validators", "pending-votes"):
+        commands.add_parser(cmd, help=cmd.replace("-", " "))
     perms = commands.add_parser("permissions", help="Manage local Besu node permissioning")
     flags = perms.add_mutually_exclusive_group(required=True)
     flags.add_argument("--accounts", dest="mode", action="store_const", const="accounts")
@@ -447,6 +450,9 @@ def main():
     if args.command == "create-wallets":
         create_wallets(NETWORK)
         console.print("Created encrypted wallets for", ", ".join(identities(NETWORK)))
+        return
+    if args.command in ("list-nodes", "list-validators", "pending-votes"):
+        show(args.command, get_enodes(nodes), rpc)
         return
     if args.command in actions:
         docker_command(*actions[args.command])
