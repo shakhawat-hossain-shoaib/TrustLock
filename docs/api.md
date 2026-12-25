@@ -16,3 +16,11 @@ sequenceDiagram
   API->>PostgreSQL: Store digest of session token
   API-->>Browser: One-hour bearer token
 ```
+
+## Ledger reads
+
+Deploy the three contracts before starting the API or running its integration suite. The backend needs read-only metadata and deployment files, plus its own database password. It does not need wallet access. Swagger UI is at /api/docs and the OpenAPI document is at /api/openapi.json.
+
+The indexer reads logs from the escrow deployment block in 500-block windows. It commits events and a hash checkpoint together and refuses to advance across a divergent checkpoint. A lock serializes concurrent sync attempts. The unique key uses contract, transaction hash and log index. /api/escrows and /api/escrows/{id} read current state directly. /api/escrows/{id}/history may lag by one polling interval. Public chain data is available to read-only auditors.
+
+From contracts, run `npx tsx scripts/journey.ts release` or `npx tsx scripts/journey.ts refund` for a local integration transaction using 1 simulated TLT. These explicit lab commands run outside the backend. The first live runs paid the seller at block 5114 and refunded a second agreement at block 5122. A third mode, dispute, intentionally leaves the agreement open for evidence tests.
