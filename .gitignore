@@ -28,3 +28,7 @@ __pycache__/
 
 # Generated networks
 /networks/
+
+# Browser test reports
+/frontend/test-results/
+/frontend/playwright-report/
