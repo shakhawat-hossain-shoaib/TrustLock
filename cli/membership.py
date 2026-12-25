@@ -90,9 +90,9 @@ def vote(args, rpc, addresses, ports, snapshot):
                     rpc(port, "qbft_discardValidatorVote", [target])
 
 
-def provision(root, compose, index):
-    ip = f"172.29.0.{10 + index}"
-    port = 9544 + index
+def provision(root, compose, index, layout):
+    ip = layout.ip(index)
+    port = layout.base + index
     bridge = compose["name"] + "_besu-network"
     info = json.loads(subprocess.check_output(["docker", "network", "inspect", bridge]))[0]
     require(all(c["IPv4Address"].split("/")[0] != ip for c in info["Containers"].values()),
@@ -128,7 +128,7 @@ def resize(args, api, settings, compose, plan, ports, snapshot):
     require(not any(api.rpc(p, "qbft_getPendingVotes") for p in ports), "Pending proposals")
     if adding:
         require(size <= 100, "Network size limit")
-        provision(root, compose, size)
+        provision(root, compose, size, api.LAYOUT)
     else:
         require(args.node == count and count in settings.get("observers", []),
                 "Only the last dynamically provisioned observer can be retired")
@@ -184,7 +184,7 @@ def resize(args, api, settings, compose, plan, ports, snapshot):
         recover(api.rpc, active, before, len(active)-1)
     if adding:
         api.docker_command("up", "-d", "--no-deps", "--force-recreate", f"node{size}")
-    recover(api.rpc, list(range(9545, 9545+size)), snapshot, size-1, 600)
+    recover(api.rpc, list(api.LAYOUT.ports(size)), snapshot, size-1, 600)
 
 
 def change(args, api):
@@ -193,7 +193,7 @@ def change(args, api):
         settings = json.loads((api.NETWORK / "config/network.json").read_text())
         count = settings["nodes"]
         _, compose, peers, plan = api.permission_plan(count)
-        ports = list(range(9545, 9545+count))
+        ports = list(api.LAYOUT.ports(count))
         addresses = [node_address(p) for p in peers]
         snapshot = checkpoint(api.rpc, ports)
         require(snapshot[0].issubset(addresses) and len(snapshot[0]) >= 4, "Unexpected membership")
