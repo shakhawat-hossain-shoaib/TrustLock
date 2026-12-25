@@ -258,124 +258,122 @@ def docker_command(*args):
     )
 
 
-def rpc(port, method, params=None):
+def manage_node(action, node):
+    docker_command(action, f"node{node}")
+    console.print(f"[green]Node {node} · {action} command completed[/green]")
 
+
+def rpc(port, method, params=None):
     response = requests.post(
         f"http://127.0.0.1:{port}",
-        json={
-            "jsonrpc": "2.0",
-            "method": method,
-            "params": params or [],
-            "id": 1
-        },
-        timeout=3
+        json={"jsonrpc": "2.0", "method": method, "params": params or [], "id": 1},
+        timeout=3,
     )
-
     response.raise_for_status()
-
     data = response.json()
-
-    if "error" in data:
-        raise ValueError(data["error"]["message"])
-
+    if not isinstance(data, dict) or data.get("result") is None:
+        message = data.get("error", "Missing result") if isinstance(data, dict) else "Invalid response"
+        raise ValueError(f"{method} failed: {message}")
     return data["result"]
 
 
-def status():
+def inspect_node(node):
+    port = 9544 + node
+    chain = int(rpc(port, "eth_chainId"), 16)
+    peers = int(rpc(port, "net_peerCount"), 16)
+    version = rpc(port, "web3_clientVersion")
+    syncing = rpc(port, "eth_syncing")
+    block = rpc(port, "eth_getBlockByNumber", ["latest", False])
+    validators = rpc(port, "qbft_getValidatorsByBlockNumber", [block["number"]])
 
-    with open(NETWORK / "config" / "network.json") as file:
-        settings = json.load(file)
+    table = Table(title=f"TrustLock Node {node}")
+    table.add_column("Property", style="cyan")
+    table.add_column("Value", overflow="fold")
+    fields = {
+        "IP Address": f"172.29.0.{10 + node}",
+        "RPC Port": port,
+        "Chain ID": chain,
+        "Connected Peers": peers,
+        "Block Height": int(block["number"], 16),
+        "Validators": len(validators),
+        "Syncing": syncing,
+        "Client Version": version,
+        "Latest Block Hash": block["hash"],
+        "Parent Hash": block["parentHash"],
+        "Transactions": len(block["transactions"]),
+        "Gas Used": int(block["gasUsed"], 16),
+    }
+    for key, value in fields.items():
+        table.add_row(key, str(value))
+    console.print(table)
 
+
+def status(nodes):
     table = Table(title="TrustLock Blockchain Network")
+    for column in ("Node", "IP Address", "RPC", "Peers", "Block", "Status"):
+        table.add_column(column)
 
-    table.add_column("Node")
-    table.add_column("IP Address")
-    table.add_column("RPC")
-    table.add_column("Peers")
-    table.add_column("Block")
-    table.add_column("Status")
-
-    for i in range(1, settings["nodes"] + 1):
-
+    for i in range(1, nodes + 1):
         port = 9544 + i
-        ip = f"172.29.0.{10+i}"
-
+        ip = f"172.29.0.{10 + i}"
         try:
-
             peers = int(rpc(port, "net_peerCount"), 16)
             block = int(rpc(port, "eth_blockNumber"), 16)
-
-            table.add_row(
-                f"Node {i}",
-                ip,
-                str(port),
-                str(peers),
-                str(block),
-                "[green]ONLINE[/green]"
-            )
-
-        except (requests.RequestException, ValueError, KeyError):
-
-            table.add_row(
-                f"Node {i}",
-                ip,
-                str(port),
-                "-",
-                "-",
-                "[red]UNAVAILABLE[/red]"
-            )
-
+            table.add_row(f"Node {i}", ip, str(port), str(peers), str(block), "[green]ONLINE[/green]")
+        except (requests.RequestException, ValueError, TypeError, KeyError):
+            table.add_row(f"Node {i}", ip, str(port), "-", "-", "[red]UNAVAILABLE[/red]")
     console.print(table)
 
 
 def main():
-
-    parser = argparse.ArgumentParser(
-        description="TrustLock Blockchain Network Manager"
-    )
-
-    commands = parser.add_subparsers(
-        dest="command",
-        required=True
-    )
-
-    init = commands.add_parser("init")
-
+    parser = argparse.ArgumentParser(description="TrustLock Blockchain Network Manager")
+    commands = parser.add_subparsers(dest="command", required=True)
+    init = commands.add_parser("init", help="Create a fresh development network")
     init.add_argument("--nodes", type=int, default=4)
     init.add_argument("--chain-id", type=int, default=202613)
     init.add_argument("--block-time", type=int, default=2)
 
-    commands.add_parser("start")
-    commands.add_parser("stop")
-    commands.add_parser("restart")
-    commands.add_parser("status")
+    actions = {"start": ("up", "-d"), "stop": ("stop",), "restart": ("restart",)}
+    for action in actions:
+        commands.add_parser(action, help=f"{action.capitalize()} the whole network")
+        single = commands.add_parser(f"{action}-node", help=f"{action.capitalize()} one existing container")
+        single.add_argument("node", type=int)
 
-    logs = commands.add_parser("logs")
+    commands.add_parser("status", help="Show RPC availability, peers and height")
+    logs = commands.add_parser("logs", help="Follow logs for a single node")
     logs.add_argument("--node", type=int, required=True)
-
+    inspect = commands.add_parser("inspect-node", help="Show node and latest block details")
+    inspect.add_argument("node", type=int)
     args = parser.parse_args()
 
     if args.command == "init":
         initialize(args.nodes, args.chain_id, args.block_time)
+        return
 
-    elif not (NETWORK / "config" / "network.json").exists():
-        parser.error("Initialize a network first")
+    config = NETWORK / "config" / "network.json"
+    if not config.is_file():
+        parser.error(f"Missing {config}. Check the script location and network setup.")
+    nodes = json.loads(config.read_text())["nodes"]
+    if hasattr(args, "node") and not 1 <= args.node <= nodes:
+        parser.error(f"Choose a node between 1 and {nodes}")
 
-    elif args.command == "start":
-        docker_command("up", "-d")
-
-    elif args.command == "stop":
-        docker_command("stop")
-
-    elif args.command == "restart":
-        docker_command("restart")
-
+    if args.command in actions:
+        docker_command(*actions[args.command])
     elif args.command == "status":
-        status()
-
+        status(nodes)
     elif args.command == "logs":
         docker_command("logs", "-f", f"node{args.node}")
+    elif args.command == "inspect-node":
+        inspect_node(args.node)
+    else:
+        manage_node(args.command.split("-")[0], args.node)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        raise SystemExit(130)
+    except (OSError, subprocess.CalledProcessError, RuntimeError, ValueError, KeyError, TypeError) as error:
+        console.print(f"TrustLock error: {error}", style="red", markup=False)
+        raise SystemExit(1)
