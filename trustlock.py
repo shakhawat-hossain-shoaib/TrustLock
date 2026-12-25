@@ -13,6 +13,7 @@ import requests
 from pathlib import Path
 from rich.console import Console
 from rich.table import Table
+from cli.accounts import create_wallets, identities
 
 console = Console()
 
@@ -417,6 +418,7 @@ def main():
     logs.add_argument("--node", type=int, required=True)
     inspect = commands.add_parser("inspect-node", help="Show node and latest block details")
     inspect.add_argument("node", type=int)
+    commands.add_parser("create-wallets", help="Create six local encrypted lab wallets")
     perms = commands.add_parser("permissions", help="Manage local Besu node permissioning")
     flags = perms.add_mutually_exclusive_group(required=True)
     flags.add_argument("--nodes", dest="mode", action="store_const", const="nodes",
@@ -436,6 +438,10 @@ def main():
     if hasattr(args, "node") and not 1 <= args.node <= nodes:
         parser.error(f"Choose a node between 1 and {nodes}")
 
+    if args.command == "create-wallets":
+        create_wallets(NETWORK)
+        console.print("Created encrypted wallets for", ", ".join(identities(NETWORK)))
+        return
     if args.command in actions:
         docker_command(*actions[args.command])
     elif args.command == "permissions":
