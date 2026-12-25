@@ -5,7 +5,7 @@ Check items only after validation. Use simulated TLT throughout. Preserve chain 
 ## Infrastructure
 - [x] 1–2.6 Inspect repository, manual Compose, dynamic provisioning and node CLI. Seven live validators observed. Fresh initialization and lifecycle regression tests remain pending.
 - [x] 2.7A Compare static peers, public identities, disk policies, Docker subnet, runtime environment and RPC health.
-- [ ] 2.7A Demonstrate denial, temporary admission and denial after revocation with one persistent observer. Restore policy and verify chain progress.
+- [x] 2.7A Demonstrate denial, temporary admission and denial after revocation with one persistent observer. Restore policy and verify chain progress.
 - [ ] 2.7B Create six separate encrypted wallets. Validate, list, allow, revoke and check accounts with atomic updates and rollback.
 - [ ] 2.7B Exercise signed transactions before and after revocation and rolling restarts.
 - [ ] 2.8 Allocate observer resources, update peers and permissions, sync and safely retire observers.
