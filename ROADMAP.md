@@ -21,10 +21,11 @@ Check items only after validation. Use simulated TLT throughout. Preserve chain 
 - [x] 5 Test agreement roles, deadlines, funding, delivery, cancellation, disputes, evidence commitments and arbitration timeouts.
 - [x] 5 Verify settlement isolation, reentrancy defenses and locked balances with negative and randomized tests.
 - [x] 6 PostgreSQL migrations, nonce login, signature replay protection and session logout.
-- [ ] 6 Build Express and PostgreSQL migrations, nonce sessions, authorization, validation, limits, health and OpenAPI.
-- [ ] 6 Index historical and live events idempotently and reconcile escrow histories with RPC.
-- [ ] 7 Encrypt off-chain evidence, verify SHA-256 commitments and test access logs, tampering and upload limits.
-- [ ] 8 Build responsive React wallet and role dashboards, agreement actions, evidence, TLT, history and settings. Test MetaMask changes and accessibility.
+- [x] 6 Build Express and PostgreSQL migrations, nonce sessions, authorization, validation, limits, health and OpenAPI.
+- [x] 6 Index historical and live events idempotently and reconcile escrow histories with RPC.
+- [x] 7 Encrypt off-chain evidence, verify SHA-256 commitments and test access logs, tampering and upload limits.
+- [x] 8 Build responsive React wallet and role dashboards, agreement actions, evidence, TLT, history and settings. Test injected wallet changes and accessibility.
+- [ ] 8 Manually verify MetaMask extension prompts.
 - [ ] 9 Add block and receipt explorer, live quorum and throughput charts, optional Prometheus and Grafana.
 
 ## Validation and distribution
