@@ -1,0 +1,94 @@
+name: trustlock
+
+x-besu: &besu
+  image: hyperledger/besu:26.10.2
+  user: "${HOST_UID}:${HOST_GID}"
+  restart: unless-stopped
+  environment:
+    JAVA_OPTS: "-Xms128m -Xmx768m -Duser.home=/data"
+
+x-common-env: &common-env
+  JAVA_OPTS: "-Xms128m -Xmx768m -Duser.home=/data"
+  BESU_DATA_PATH: /data
+  BESU_GENESIS_FILE: /config/genesis.json
+  BESU_NETWORK_ID: "202612"
+  BESU_SYNC_MODE: FULL
+  BESU_P2P_PORT: "30303"
+  BESU_NAT_METHOD: NONE
+  BESU_DISCOVERY_ENABLED: "false"
+  BESU_RPC_HTTP_ENABLED: "true"
+  BESU_RPC_HTTP_HOST: "0.0.0.0"
+  BESU_RPC_HTTP_PORT: "8545"
+  BESU_RPC_HTTP_API: "ETH,NET,WEB3,QBFT"
+  BESU_HOST_ALLOWLIST: "localhost,127.0.0.1"
+  BESU_RPC_HTTP_CORS_ORIGINS: "http://localhost:5173,http://127.0.0.1:5173"
+  BESU_MIN_GAS_PRICE: "0"
+
+services:
+
+  node1:
+    <<: *besu
+    container_name: trustlock-node1
+    environment:
+      <<: *common-env
+      BESU_P2P_HOST: "172.28.0.11"
+    volumes:
+      - ./nodes/node1/data:/data
+      - ./config:/config:ro
+    ports:
+      - "127.0.0.1:8545:8545"
+    networks:
+      trustlock-network:
+        ipv4_address: 172.28.0.11
+
+  node2:
+    <<: *besu
+    container_name: trustlock-node2
+    environment:
+      <<: *common-env
+      BESU_P2P_HOST: "172.28.0.12"
+    volumes:
+      - ./nodes/node2/data:/data
+      - ./config:/config:ro
+    ports:
+      - "127.0.0.1:8546:8545"
+    networks:
+      trustlock-network:
+        ipv4_address: 172.28.0.12
+
+  node3:
+    <<: *besu
+    container_name: trustlock-node3
+    environment:
+      <<: *common-env
+      BESU_P2P_HOST: "172.28.0.13"
+    volumes:
+      - ./nodes/node3/data:/data
+      - ./config:/config:ro
+    ports:
+      - "127.0.0.1:8547:8545"
+    networks:
+      trustlock-network:
+        ipv4_address: 172.28.0.13
+
+  node4:
+    <<: *besu
+    container_name: trustlock-node4
+    environment:
+      <<: *common-env
+      BESU_P2P_HOST: "172.28.0.14"
+    volumes:
+      - ./nodes/node4/data:/data
+      - ./config:/config:ro
+    ports:
+      - "127.0.0.1:8548:8545"
+    networks:
+      trustlock-network:
+        ipv4_address: 172.28.0.14
+
+networks:
+  trustlock-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
