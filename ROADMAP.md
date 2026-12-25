@@ -1,0 +1,32 @@
+# TrustLock implementation checklist
+
+Check items only after validation. Use simulated TLT throughout. Preserve chain history and keep generated state under ignored networks/.
+
+## Infrastructure
+- [x] 1–2.6 Inspect repository, manual Compose, dynamic provisioning and node CLI. Seven live validators observed. Fresh initialization and lifecycle regression tests remain pending.
+- [x] 2.7A Compare static peers, public identities, disk policies, Docker subnet, runtime environment and RPC health.
+- [ ] 2.7A Demonstrate denial, temporary admission and denial after revocation with one persistent observer. Restore policy and verify chain progress.
+- [ ] 2.7B Create six separate encrypted wallets. Validate, list, allow, revoke and check accounts with atomic updates and rollback.
+- [ ] 2.7B Exercise signed transactions before and after revocation and rolling restarts.
+- [ ] 2.8 Allocate observer resources, update peers and permissions, sync and safely retire observers.
+- [ ] 2.8 Inspect votes and membership, guard quorum and validate 7 → 8 → 7 via explicit QBFT votes with historical hash checks.
+- [ ] 2.9 Modularize CLI, support named networks, detect address conflicts and validate configuration.
+- [ ] 2.9 Add health, ledger comparison, monitoring, structured logs, exports and recovery tests.
+
+## Contracts and application
+- [ ] 3 Pin Hardhat, TypeScript, ethers and OpenZeppelin. Compile for London, deploy a zero-fee smoke contract and export ABI and addresses.
+- [ ] 4 Deploy fixed 1M TLT, distribute and inspect balances. Test transfers, allowances and supply invariants.
+- [ ] 5 Test agreement roles, deadlines, funding, delivery, cancellation, disputes, evidence commitments and arbitration timeouts.
+- [ ] 5 Verify settlement isolation, reentrancy defenses and locked balances with negative and randomized tests.
+- [ ] 6 Build Express and PostgreSQL migrations, nonce sessions, authorization, validation, limits, health and OpenAPI.
+- [ ] 6 Index historical and live events idempotently and reconcile escrow histories with RPC.
+- [ ] 7 Encrypt off-chain evidence, verify SHA-256 commitments and test access logs, tampering and upload limits.
+- [ ] 8 Build responsive React wallet and role dashboards, agreement actions, evidence, TLT, history and settings. Test MetaMask changes and accessibility.
+- [ ] 9 Add block and receipt explorer, live quorum and throughput charts, optional Prometheus and Grafana.
+
+## Validation and distribution
+- [ ] 10 Document threats and run local authorization, replay, integrity, dependency, secret, RPC and container checks.
+- [ ] 11 Measure latency, throughput, resources, recovery, sync and permission overhead for 4/7/optional 10 validators with 10/50/100/500 transactions. Publish measured data and charts.
+- [ ] 12 Integrate persistent Compose services and CI for tests, lint, builds, audits, secrets and configuration.
+- [ ] 13 Complete guides, diagrams, screenshots, contribution and security policies, licensing and changelog.
+- [ ] 14 Validate clean clone, settlement and refund journeys, recovery and monitoring. Report results, limitations and release recommendation.
