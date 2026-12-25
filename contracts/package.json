@@ -1,12 +1,28 @@
 {
-  "name": "contracts",
+  "name": "@trustlock/contracts",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "hardhat build && tsx --test test/*.test.ts",
+    "compile": "hardhat build",
+    "check": "tsc --noEmit",
+    "deploy": "tsx scripts/deploy.ts",
+    "balances": "tsx scripts/token.ts",
+    "distribute": "tsx scripts/token.ts distribute"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC"
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "@nomicfoundation/hardhat-ethers": "4.2.3",
+    "@openzeppelin/contracts": "5.4.0",
+    "@types/node": "22.20.8",
+    "ethers": "6.18.0",
+    "hardhat": "3.25.0",
+    "solc": "0.8.28",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3"
+  },
+  "overrides": {
+    "zod": "4.6.7",
+    "tmp": "0.2.7"
+  }
 }
