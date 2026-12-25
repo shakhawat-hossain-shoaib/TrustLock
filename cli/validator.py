@@ -22,13 +22,13 @@ def membership(rpc, port):
     return block, {v.lower() for v in validators}
 
 
-def show(action, enodes, rpc):
+def show(action, enodes, rpc, base=9544):
     nodes = {node_address(e): i for i, e in enumerate(enodes, 1)}
     if action == "pending-votes":
         failed = False
         for i in nodes.values():
             try:
-                votes = rpc(9544 + i, "qbft_getPendingVotes")
+                votes = rpc(base + i, "qbft_getPendingVotes")
                 print(f"node{i}", json.dumps(votes, sort_keys=True))
             except (requests.RequestException, ValueError):
                 failed = True
@@ -38,7 +38,7 @@ def show(action, enodes, rpc):
         return
     for i in nodes.values():
         try:
-            block, validators = membership(rpc, 9544 + i)
+            block, validators = membership(rpc, base + i)
             break
         except (requests.RequestException, ValueError):
             continue
