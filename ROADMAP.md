@@ -7,7 +7,7 @@ Check items only after validation. Use simulated TLT throughout. Preserve chain 
 - [x] 2.7A Compare static peers, public identities, disk policies, Docker subnet, runtime environment and RPC health.
 - [x] 2.7A Demonstrate denial, temporary admission and denial after revocation with one persistent observer. Restore policy and verify chain progress.
 - [x] 2.7B Create six separate encrypted wallets.
-- [ ] 2.7B Validate, list, allow, revoke and check accounts with atomic updates and rollback.
+- [x] 2.7B Validate, list, allow, revoke and check accounts with atomic updates and rollback.
 - [ ] 2.7B Exercise signed transactions before and after revocation and rolling restarts.
 - [ ] 2.8 Allocate observer resources, update peers and permissions, sync and safely retire observers.
 - [ ] 2.8 Inspect votes and membership, guard quorum and validate 7 → 8 → 7 via explicit QBFT votes with historical hash checks.
