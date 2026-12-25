@@ -20,3 +20,11 @@ build/
 *.log
 .vscode/
 .idea/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Generated networks
+/networks/
