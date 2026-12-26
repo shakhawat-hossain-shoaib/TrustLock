@@ -1,18 +1,21 @@
-import re
-import tempfile
-import time
-import tomllib
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
-import yaml
-import requests
-
+import tempfile
+import time
+import tomllib
 from pathlib import Path
+
+import requests
+import yaml
 from rich.console import Console
 from rich.table import Table
+
+from cli.accounts import create_wallets, identities
+from cli.policy import manage
 
 console = Console()
 
@@ -417,8 +420,13 @@ def main():
     logs.add_argument("--node", type=int, required=True)
     inspect = commands.add_parser("inspect-node", help="Show node and latest block details")
     inspect.add_argument("node", type=int)
+    commands.add_parser("create-wallets", help="Create six local encrypted lab wallets")
+    commands.add_parser("list-accounts", help="List configured senders")
+    for action in ("allow-account", "remove-account", "check-account"):
+        commands.add_parser(action, help=action.replace("-", " ")).add_argument("address")
     perms = commands.add_parser("permissions", help="Manage local Besu node permissioning")
     flags = perms.add_mutually_exclusive_group(required=True)
+    flags.add_argument("--accounts", dest="mode", action="store_const", const="accounts")
     flags.add_argument("--nodes", dest="mode", action="store_const", const="nodes",
                        help="Configure allowlists for every generated node")
     flags.add_argument("--status", dest="mode", action="store_const", const="status",
@@ -436,11 +444,19 @@ def main():
     if hasattr(args, "node") and not 1 <= args.node <= nodes:
         parser.error(f"Choose a node between 1 and {nodes}")
 
+    if args.command == "create-wallets":
+        create_wallets(NETWORK)
+        console.print("Created encrypted wallets for", ", ".join(identities(NETWORK)))
+        return
     if args.command in actions:
         docker_command(*actions[args.command])
-    elif args.command == "permissions":
-        if not permissions(nodes, args.mode):
+    elif args.command == "permissions" or args.command.endswith(("-account", "-accounts")):
+        action = getattr(args, "mode", args.command)
+        if action in ("status", "nodes") and not permissions(nodes, action):
             raise SystemExit(1)
+        if action != "nodes":
+            manage(NETWORK, lambda: permission_plan(nodes), docker_command, action,
+                   getattr(args, "address", None))
     elif args.command == "status":
         status(nodes)
     elif args.command == "logs":

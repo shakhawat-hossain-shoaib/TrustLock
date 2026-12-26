@@ -26,9 +26,11 @@ def require(condition, message):
 
 
 def sample(port):
-    return dict(peers=int(rpc(port, "net_peerCount"), 16),
-                height=int(rpc(port, "eth_blockNumber"), 16),
-                syncing=rpc(port, "eth_syncing"))
+    return {
+        "peers": int(rpc(port, "net_peerCount"), 16),
+        "height": int(rpc(port, "eth_blockNumber"), 16),
+        "syncing": rpc(port, "eth_syncing"),
+    }
 
 
 def ready(port):
