@@ -16,13 +16,16 @@ from rich.console import Console
 from rich.table import Table
 
 from cli.accounts import create_wallets, identities
+from cli.config import Layout, allocate, validate
 from cli.membership import change
+from cli.monitor import run
 from cli.policy import manage
 from cli.validator import show
 
 console = Console()
 
 ROOT = Path(__file__).resolve().parent
+LAYOUT = Layout()
 NETWORK = ROOT / "networks" / "devnet"
 BESU = "hyperledger/besu:26.10.2"
 
@@ -136,7 +139,7 @@ def get_enodes(nodes):
         if not re.fullmatch("[0-9a-f]{128}", key) or key in keys:
             raise ValueError(f"Invalid or duplicate public key in {path}")
         keys.add(key)
-        enodes.append(f"enode://{key}@172.29.0.{10+i}:30303")
+        enodes.append(f"enode://{key}@{LAYOUT.ip(i)}:30303")
     return enodes
 
 
@@ -162,7 +165,7 @@ def permission_plan(nodes):
         service = services[name]
         env = service["environment"]
         folder = NETWORK / "nodes" / name / "data"
-        if (env.get("BESU_P2P_HOST") != f"172.29.0.{10+i}"
+        if (env.get("BESU_P2P_HOST") != LAYOUT.ip(i)
                 or str(env.get("BESU_P2P_PORT")) != "30303"
                 or env.get("BESU_DATA_PATH") != "/data"
                 or f"./nodes/{name}/data:/data" not in service["volumes"]):
@@ -233,14 +236,14 @@ def permissions(nodes, mode, *, fresh=False):
 def generate_compose(nodes, chain_id):
 
     compose = {
-        "name": "trustlock-devnet",
+        "name": f"trustlock-{LAYOUT.name}",
         "services": {},
         "networks": {
             "besu-network": {
                 "driver": "bridge",
                 "ipam": {
                     "config": [
-                        {"subnet": "172.29.0.0/24"}
+                        {"subnet": LAYOUT.subnet}
                     ]
                 }
             }
@@ -250,12 +253,12 @@ def generate_compose(nodes, chain_id):
     for i in range(1, nodes + 1):
 
         name = f"node{i}"
-        ip = f"172.29.0.{10+i}"
-        port = 9544 + i
+        ip = LAYOUT.ip(i)
+        port = LAYOUT.base + i
 
         compose["services"][name] = {
             "image": BESU,
-            "container_name": f"trustlock-devnet-{name}",
+            "container_name": f"trustlock-{LAYOUT.name}-{name}",
             "user": f"{os.getuid()}:{os.getgid()}",
             "restart": "unless-stopped",
             "environment": {
@@ -319,7 +322,7 @@ def initialize(nodes, chain_id, block_time):
     settings = {
         "nodes": nodes,
         "chainId": chain_id,
-        "blockTime": block_time
+        "blockTime": block_time, "prefix": LAYOUT.prefix, "base": LAYOUT.base
     }
 
     with open(NETWORK / "config" / "network.json", "w") as file:
@@ -357,7 +360,7 @@ def rpc(port, method, params=None):
 
 
 def inspect_node(node):
-    port = 9544 + node
+    port = LAYOUT.base + node
     chain = int(rpc(port, "eth_chainId"), 16)
     peers = int(rpc(port, "net_peerCount"), 16)
     version = rpc(port, "web3_clientVersion")
@@ -369,7 +372,7 @@ def inspect_node(node):
     table.add_column("Property", style="cyan")
     table.add_column("Value", overflow="fold")
     fields = {
-        "IP Address": f"172.29.0.{10 + node}",
+        "IP Address": LAYOUT.ip(node),
         "RPC Port": port,
         "Chain ID": chain,
         "Connected Peers": peers,
@@ -393,8 +396,8 @@ def status(nodes):
         table.add_column(column)
 
     for i in range(1, nodes + 1):
-        port = 9544 + i
-        ip = f"172.29.0.{10 + i}"
+        port = LAYOUT.base + i
+        ip = LAYOUT.ip(i)
         try:
             peers = int(rpc(port, "net_peerCount"), 16)
             block = int(rpc(port, "eth_blockNumber"), 16)
@@ -405,6 +408,7 @@ def status(nodes):
 
 
 def main():
+    global NETWORK, LAYOUT
     parser = argparse.ArgumentParser(description="TrustLock Blockchain Network Manager")
     commands = parser.add_subparsers(dest="command", required=True)
     init = commands.add_parser("init", help="Create a fresh development network")
@@ -444,16 +448,35 @@ def main():
                        help="Configure allowlists for every generated node")
     flags.add_argument("--status", dest="mode", action="store_const", const="status",
                        help="Verify saved allowlists and Compose flags")
+    diagnostics = ("health", "verify-ledger", "monitor", "export")
+    for command in diagnostics:
+        commands.add_parser(command, help="Report network state as JSON")
+    for sub in commands.choices.values():
+        sub.add_argument("--name", default="devnet", help="Network name")
     args = parser.parse_args()
+    LAYOUT = Layout(args.name)
+    NETWORK = ROOT / "networks" / args.name
+    if NETWORK.is_symlink():
+        parser.error("Refusing a symlink network directory")
 
     if args.command == "init":
+        if NETWORK.exists() or not 4 <= args.nodes <= 100 or min(args.chain_id, args.block_time) < 1:
+            parser.error("Choose a new network, 4–100 nodes and positive chain ID and block time")
+        LAYOUT = allocate(NETWORK.parent, args.name, args.nodes)
         initialize(args.nodes, args.chain_id, args.block_time)
         return
 
     config = NETWORK / "config" / "network.json"
     if not config.is_file():
         parser.error(f"Missing {config}. Check the script location and network setup.")
-    nodes = json.loads(config.read_text())["nodes"]
+    settings = json.loads(config.read_text())
+    nodes = settings["nodes"]
+    LAYOUT = Layout(args.name, settings.get("prefix", "172.29.0"), settings.get("base", 9544))
+    if args.command not in ("stop", "logs", "stop-node"):
+        validate(NETWORK, settings, LAYOUT, yaml.safe_load((NETWORK / "docker-compose.yml").read_text()))
+    if args.command in diagnostics:
+        run(args.command, LAYOUT, settings, get_enodes(nodes), rpc)
+        return
     if hasattr(args, "node") and not 1 <= args.node <= nodes:
         parser.error(f"Choose a node between 1 and {nodes}")
 
@@ -465,7 +488,7 @@ def main():
         console.print("Created encrypted wallets for", ", ".join(identities(NETWORK)))
         return
     if args.command in ("list-nodes", "list-validators", "pending-votes"):
-        show(args.command, get_enodes(nodes), rpc)
+        show(args.command, get_enodes(nodes), rpc, LAYOUT.base)
         return
     if args.command in actions:
         docker_command(*actions[args.command])
@@ -491,6 +514,6 @@ if __name__ == "__main__":
         main()
     except KeyboardInterrupt:
         raise SystemExit(130)
-    except (OSError, subprocess.CalledProcessError, RuntimeError, ValueError, KeyError, TypeError) as error:
+    except (requests.RequestException, OSError, subprocess.CalledProcessError, RuntimeError, ValueError, KeyError, TypeError) as error:
         console.print(f"TrustLock error: {error}", style="red", markup=False)
         raise SystemExit(1)

@@ -12,8 +12,8 @@ Check items only after validation. Use simulated TLT throughout. Preserve chain 
 - [x] 2.8 Allocate observer resources, update peers and permissions, sync and safely retire observers.
 - [x] 2.8 Query membership at a specific block, map node identities and inspect pending votes.
 - [x] 2.8 Guard quorum and validate 7 → 8 → 7 via explicit QBFT votes with historical hash checks.
-- [ ] 2.9 Modularize CLI, support named networks, detect address conflicts and validate configuration.
-- [ ] 2.9 Add health, ledger comparison, monitoring, structured logs, exports and recovery tests.
+- [x] 2.9 Modularize CLI, support named networks, detect address conflicts and validate configuration.
+- [x] 2.9 Add health, ledger comparison, monitoring, structured logs, exports and restart recovery tests.
 
 ## Contracts and application
 - [ ] 3 Pin Hardhat, TypeScript, ethers and OpenZeppelin. Compile for London, deploy a zero-fee smoke contract and export ABI and addresses.
