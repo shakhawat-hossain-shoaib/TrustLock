@@ -1,6 +1,8 @@
 # Escrow workspace
 
-Use Node 22.22 and the [running API](api.md) with deployed contracts. From frontend run `npm ci` and `npm run dev`. Open http://127.0.0.1:5173 on the devnet host. Vite forwards /api to loopback port 3001. All transactions use the injected wallet. The browser never needs access to the networks directory.
+For the packaged app, open http://127.0.0.1:8080 and skip the development server. Verify that the sign-in prompt matches the origin you opened.
+
+Use Node 22.22 and the [running API](api.md) with deployed contracts. From frontend run `npm ci` and `npm run dev`. Open http://127.0.0.1:5173 on the devnet host during development. Vite forwards /api to loopback port 3001. All transactions use the injected wallet. The browser never needs access to the networks directory.
 
 ## Using the lab
 
@@ -17,3 +19,9 @@ Use Node 22.22 and the [running API](api.md) with deployed contracts. From front
 Run `npm run build` and `npm test` with Chrome installed and the API online. Playwright starts Vite when needed. The automated suite checks responsive layouts and signs a login challenge with a temporary account. It never requests funded keys. It does not automate MetaMask extension dialogs.
 
 On 26 December 2026, Chrome passed five automated tests including a declined network switch and axe checks on the landing page and dashboard. A separate local browser run used an injected test provider with signing outside the browser and real Besu receipts. Agreement 4 paid the seller 1 TLT in block 5393. Agreement 5 committed synthetic evidence at block 5411, verified the downloaded bytes as the arbitrator and refunded 1 TLT at block 5412. These state-changing runs are separate from the routine browser suite.
+
+## Network and explorer
+
+Network refreshes the latest 20 block intervals every six seconds. Each bar links to its block. Throughput divides the block transaction count by elapsed seconds since its parent. The seal chart counts commit seals recorded in QBFT headers. Its dashed line uses the current quorum, which may differ from historical requirements after membership changes. Seal counts do not independently verify signatures or measure online nodes.
+
+Explorer accepts a decimal block height or a full 0x-prefixed transaction hash. Follow a receipt to its block or a parent hash to the previous block. Latest blocks returns to the rolling list.

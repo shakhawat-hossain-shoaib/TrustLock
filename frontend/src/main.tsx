@@ -1,3 +1,4 @@
+import { Charts, Lookup, type Block } from "./network";
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -336,9 +337,15 @@ function App() {
           {pages}
         </div>
       );
-    if (screen === "network") return <Network />;
+    if (screen === "network") return <Network quorum={stats?.quorum} />;
     if (screen === "explorer" || screen === "tx")
-      return <Explorer hash={part} />;
+      return (
+        <div>
+          <Lookup />
+          <Explorer hash={screen === "tx" ? part : undefined}
+            height={screen === "explorer" ? part : undefined} />
+        </div>
+      );
     return (
       <>
         {overview && (
@@ -495,7 +502,7 @@ function ActivityLog({ id }: { id: string }) {
     </div>
   );
 }
-function Network() {
+function Network({ quorum }: { quorum?: number }) {
   const nodes =
     useData<
       { node: number; height?: number; peers?: number; syncing?: boolean }[]
@@ -503,6 +510,7 @@ function Network() {
   const validators = useData<string[]>("network/validators");
   return (
     <div className="stack">
+      <Charts quorum={quorum} />
       <section className="panel">
         <h2>QBFT nodes</h2>
         {nodes.error ??
@@ -532,28 +540,25 @@ function Network() {
     </div>
   );
 }
-function Explorer({ hash }: { hash?: string }) {
+function Explorer({ hash, height }: { hash?: string; height?: string }) {
   const tx = useData<{
     transaction: { blockNumber: number; from: string; to: string };
     receipt?: { gasUsed: string; status: number };
-  }>(hash ? "network/transactions/" + hash : "");
-  const { data, error } = useData<
-    {
-      number: number;
-      hash: string;
-      parentHash: string;
-      transactions: string[];
-      gasUsed: string;
-    }[]
-  >(hash ? "" : "network/blocks");
+  }>(hash && /^0x[a-fA-F0-9]{64}$/.test(hash) ? "network/transactions/" + hash : "");
+  const { data, error } = useData<Block[]>(
+    hash ? "" : height ? "network/blocks?limit=1&end=" + encodeURIComponent(height) : "network/blocks",
+  );
   if (hash) {
+    if (!/^0x[a-fA-F0-9]{64}$/.test(hash)) return <p>Invalid transaction hash.</p>;
     if (!tx.data) return <p>{tx.error ?? "Reading transaction…"}</p>;
     const { transaction, receipt } = tx.data;
     return (
       <section className="panel fields">
         <code>{hash}</code>
         <p>
-          Block {transaction.blockNumber} · Gas {receipt?.gasUsed} ·{" "}
+          {receipt && <a href={"#explorer/" + transaction.blockNumber}>
+            Block {transaction.blockNumber} · Gas {receipt.gasUsed} ·{" "}
+          </a>}
           {receipt ? (receipt.status ? "Confirmed" : "Failed") : "Pending"}
         </p>
         <code>
@@ -566,14 +571,15 @@ function Explorer({ hash }: { hash?: string }) {
     <section className="panel">
       {error ??
         data?.map((b) => (
-          <details key={b.hash}>
+          <details key={b.hash} open={!!height}>
             <summary>
-              Block {b.number} · {b.transactions.length} transactions
+              Block {b.number} · {b.transactions.length} {b.transactions.length === 1 ? "transaction" : "transactions"}
             </summary>
+            <p>{new Date(b.timestamp * 1000).toUTCString()}</p>
             <p>Hash</p>
             <code>{b.hash}</code>
             <p>Parent</p>
-            <code>{b.parentHash}</code>
+            {b.number > 0 ? <a href={"#explorer/" + (b.number - 1)}><code>{b.parentHash}</code></a> : <code>{b.parentHash}</code>}
             <p>Gas used {b.gasUsed}</p>
             {b.transactions.map((tx) => (
               <a className="block" key={tx} href={"#tx/" + tx}>

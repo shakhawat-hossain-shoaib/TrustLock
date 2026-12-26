@@ -26,11 +26,13 @@ Check items only after validation. Use simulated TLT throughout. Preserve chain 
 - [x] 7 Encrypt off-chain evidence, verify SHA-256 commitments and test access logs, tampering and upload limits.
 - [x] 8 Build responsive React wallet and role dashboards, agreement actions, evidence, TLT, history and settings. Test injected wallet changes and accessibility.
 - [ ] 8 Manually verify MetaMask extension prompts.
-- [ ] 9 Add block and receipt explorer, live quorum and throughput charts, optional Prometheus and Grafana.
+- [x] 9 Add block and receipt explorer and live quorum and throughput charts.
+- [x] 9 Optional [Prometheus and Grafana integration](docs/monitoring.md).
 
 ## Validation and distribution
-- [ ] 10 Document threats and run local authorization, replay, integrity, dependency, secret, RPC and container checks.
-- [ ] 11 Measure latency, throughput, resources, recovery, sync and permission overhead for 4/7/optional 10 validators with 10/50/100/500 transactions. Publish measured data and charts.
-- [ ] 12 Integrate persistent Compose services and CI for tests, lint, builds, audits, secrets and configuration.
-- [ ] 13 Complete guides, diagrams, screenshots, contribution and security policies, licensing and changelog.
-- [ ] 14 Validate clean clone, settlement and refund journeys, recovery and monitoring. Report results, limitations and release recommendation.
+- [x] 10 [Document threats](docs/security-validation.md) and run local authorization, replay, integrity, dependency, secret, RPC and container checks.
+- [x] 11 [Measure](docs/experiments/measurements.md) latency, throughput, resources, recovery, sync and permission overhead for 4/7/optional 10 validators with 10/50/100/500 transactions. Publish measured data and charts.
+- [x] 12 Integrate [persistent Compose services and CI](docs/compose.md) for tests, lint, builds, audits, secrets and configuration.
+- [x] 13 Publish [setup](docs/getting-started.md), [architecture and screenshots](docs/architecture.md), contribution and security policies, [licensing scope](LICENSING.md) and changelog.
+- [ ] 13 Decide whether to adopt a repository-wide license beyond the existing MIT contract headers.
+- [x] 14 [Validate](docs/release-validation.md) clean clone, settlement and refund journeys, recovery and monitoring. Report results, limitations and release recommendation.

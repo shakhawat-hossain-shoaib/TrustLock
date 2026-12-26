@@ -2,6 +2,10 @@ import { sync, provider } from "./chain.js";
 import { app, log } from "./app.js";
 import { migrate, pool } from "./db.js";
 
+// pg removes broken idle clients. The next checkout opens a fresh connection.
+pool.on("error", (error) => {
+  log.warn({ type: error.name }, "Idle database connection closed");
+});
 await migrate();
 await sync();
 let running = false;

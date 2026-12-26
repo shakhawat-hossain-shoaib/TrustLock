@@ -1,0 +1,15 @@
+groups:
+  - name: trustlock
+    rules:
+      - alert: TrustLockMetricsUnavailable
+        expr: up{job="trustlock"} == 0 or trustlock_source_up == 0
+        for: 1m
+      - alert: TrustLockNodeOffline
+        expr: trustlock_node_up == 0
+        for: 1m
+      - alert: TrustLockStaleHead
+        expr: time() - trustlock_head_timestamp_seconds > 30
+        for: 1m
+      - alert: TrustLockIndexerBehind
+        expr: trustlock_index_lag_blocks > 10
+        for: 2m

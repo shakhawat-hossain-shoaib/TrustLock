@@ -48,6 +48,7 @@ app.get("/api/users/me", session, (_, res) =>
 app.use("/api", chain);
 app.use("/api", evidence);
 docs(app);
+if (process.env.WEB_ROOT) app.use(express.static(process.env.WEB_ROOT));
 const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   const status =
     error instanceof ZodError || error.status === 400

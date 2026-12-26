@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { Contract, ContractFactory, JsonRpcProvider, Wallet, getAddress } from "ethers";
 
-export const root = "../networks/devnet";
+export const root = process.env.LAB_ROOT ?? "../networks/devnet";
 export const read = (path: string) => JSON.parse(readFileSync(path, "utf8"));
-export const provider = new JsonRpcProvider("http://127.0.0.1:9545", undefined, { cacheTimeout: -1 });
+const port = (read(root + "/config/network.json").base ?? 9544) + 1;
+export const provider = new JsonRpcProvider("http://127.0.0.1:" + port, undefined, { cacheTimeout: -1 });
 provider.pollingInterval = 500;
 export const zeroFee = { gasPrice: 0n, type: 0 };
 export const address = (role: string) => getAddress(read(root + "/wallets/" + role + ".json").address);

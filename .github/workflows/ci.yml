@@ -1,0 +1,82 @@
+name: TrustLock CI
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  lab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.22.1"
+      - name: Check Python and Compose
+        run: |
+          python -m pip install -r requirements.txt ruff==0.17.8
+          python -m pip check
+          ruff check cli scripts tests trustlock.py
+          python -m unittest discover -s tests
+          docker compose config --quiet
+          docker compose -f monitoring/compose.yaml config --quiet
+          node monitoring/metrics.test.mjs
+      - name: Install locked dependencies and audit
+        run: |
+          for project in contracts backend frontend; do
+            (cd "$project" && npm ci && npm audit)
+          done
+      - name: Type check, build and test contracts
+        run: |
+          (cd contracts && npm run check && npm test)
+          (cd backend && npm run build)
+          (cd frontend && npm run build)
+      - name: Create disposable permissioned devnet
+        run: |
+          echo "LAB_UID=$(id -u)" >> "$GITHUB_ENV"
+          echo "LAB_GID=$(id -g)" >> "$GITHUB_ENV"
+          python trustlock.py init --nodes 4
+          python trustlock.py create-wallets
+          python trustlock.py permissions --accounts
+          python scripts/app_secrets.py
+          docker compose -f networks/devnet/docker-compose.yml config --quiet
+          python trustlock.py start
+          for attempt in {1..60}; do
+            if python trustlock.py health >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          python trustlock.py verify-ledger
+      - name: Deploy simulated token and escrow
+        working-directory: contracts
+        run: |
+          npm run deploy -- TrustLockToken
+          npm run distribute
+          npm run deploy -- Escrow
+          npx --no-install tsx scripts/journey.ts release
+          npx --no-install tsx scripts/journey.ts refund
+      - name: Verify application and runtime policies
+        run: |
+          docker compose up --build -d --wait --wait-timeout 180
+          python scripts/security_checks.py --app
+          (cd backend && npm test)
+          python scripts/verify_journeys.py > "$RUNNER_TEMP/settlements"
+          docker compose stop
+          docker compose up -d --wait --wait-timeout 120
+          python scripts/verify_journeys.py | diff -u "$RUNNER_TEMP/settlements" -
+      - name: Test packaged workspace in Chrome
+        working-directory: frontend
+        env:
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:8080
+        run: npm test
+      - name: Stop disposable projects
+        if: always()
+        run: |
+          docker compose stop
+          if test -f networks/devnet/docker-compose.yml; then
+            docker compose -f networks/devnet/docker-compose.yml stop
+          fi

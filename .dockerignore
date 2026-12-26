@@ -1,0 +1,13 @@
+**
+!frontend/package*.json
+!frontend/tsconfig.json
+!frontend/index.html
+!frontend/vite.config.ts
+!frontend/src/
+!frontend/src/**
+!backend/package*.json
+!backend/tsconfig.json
+!backend/src/
+!backend/src/**
+!backend/migrations/
+!backend/migrations/*.sql

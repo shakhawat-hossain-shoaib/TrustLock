@@ -1,0 +1,250 @@
+[
+  {
+    "validators": 4,
+    "accounts": false,
+    "token": "0xa5e4ad229c04c322812eec11fc8739ddc1d0c539",
+    "rows": [
+      {
+        "count": 10,
+        "seconds": 2.062,
+        "tps": 4.85,
+        "median": 2.03,
+        "p95": 2.034,
+        "blocks": [
+          7
+        ],
+        "cpu": 69.54,
+        "mib": 1684.0
+      },
+      {
+        "count": 50,
+        "seconds": 2.145,
+        "tps": 23.31,
+        "median": 1.98,
+        "p95": 2.031,
+        "blocks": [
+          9
+        ],
+        "cpu": 133.68,
+        "mib": 1783.2
+      },
+      {
+        "count": 100,
+        "seconds": 2.382,
+        "tps": 41.98,
+        "median": 2.127,
+        "p95": 2.144,
+        "blocks": [
+          11
+        ],
+        "cpu": 101.44,
+        "mib": 1799.4
+      },
+      {
+        "count": 500,
+        "seconds": 10.203,
+        "tps": 49.01,
+        "median": 1.848,
+        "p95": 2.062,
+        "blocks": [
+          13,
+          14,
+          15,
+          16,
+          17
+        ],
+        "cpu": 154.35,
+        "mib": 1864.6
+      }
+    ],
+    "target": 20,
+    "rpcSeconds": 2.24,
+    "syncSeconds": 7.25
+  },
+  {
+    "validators": 4,
+    "accounts": true,
+    "token": "0xa5e4ad229c04c322812eec11fc8739ddc1d0c539",
+    "rows": [
+      {
+        "count": 10,
+        "seconds": 2.049,
+        "tps": 4.88,
+        "median": 2.023,
+        "p95": 2.032,
+        "blocks": [
+          27
+        ],
+        "cpu": 99.73,
+        "mib": 1703.4
+      },
+      {
+        "count": 50,
+        "seconds": 2.113,
+        "tps": 23.66,
+        "median": 1.968,
+        "p95": 2.001,
+        "blocks": [
+          29
+        ],
+        "cpu": 156.4,
+        "mib": 1761.6
+      },
+      {
+        "count": 100,
+        "seconds": 2.294,
+        "tps": 43.6,
+        "median": 2.057,
+        "p95": 2.105,
+        "blocks": [
+          31
+        ],
+        "cpu": 122.59,
+        "mib": 1829.7
+      },
+      {
+        "count": 500,
+        "seconds": 10.184,
+        "tps": 49.09,
+        "median": 1.849,
+        "p95": 2.042,
+        "blocks": [
+          33,
+          34,
+          35,
+          36,
+          37
+        ],
+        "cpu": 163.78,
+        "mib": 1878.1
+      }
+    ],
+    "target": 40,
+    "rpcSeconds": 2.21,
+    "syncSeconds": 6.1
+  },
+  {
+    "validators": 7,
+    "accounts": false,
+    "token": "0xd6560156ce7adddbd33de22f09808cbb15e80776",
+    "rows": [
+      {
+        "count": 10,
+        "seconds": 2.047,
+        "tps": 4.88,
+        "median": 2.02,
+        "p95": 2.029,
+        "blocks": [
+          7
+        ],
+        "cpu": 177.46,
+        "mib": 2798.8
+      },
+      {
+        "count": 50,
+        "seconds": 2.316,
+        "tps": 21.59,
+        "median": 2.156,
+        "p95": 2.212,
+        "blocks": [
+          9
+        ],
+        "cpu": 100.89,
+        "mib": 2823.8
+      },
+      {
+        "count": 100,
+        "seconds": 2.295,
+        "tps": 43.57,
+        "median": 2.013,
+        "p95": 2.055,
+        "blocks": [
+          11
+        ],
+        "cpu": 284.36,
+        "mib": 2860.0
+      },
+      {
+        "count": 500,
+        "seconds": 10.289,
+        "tps": 48.59,
+        "median": 1.784,
+        "p95": 2.141,
+        "blocks": [
+          13,
+          14,
+          15,
+          16,
+          17
+        ],
+        "cpu": 172.35,
+        "mib": 2917.7
+      }
+    ],
+    "target": 20,
+    "rpcSeconds": 2.23,
+    "syncSeconds": 4.12
+  },
+  {
+    "validators": 7,
+    "accounts": true,
+    "token": "0xd6560156ce7adddbd33de22f09808cbb15e80776",
+    "rows": [
+      {
+        "count": 10,
+        "seconds": 2.065,
+        "tps": 4.84,
+        "median": 2.031,
+        "p95": 2.044,
+        "blocks": [
+          27
+        ],
+        "cpu": 170.41,
+        "mib": 2896.8
+      },
+      {
+        "count": 50,
+        "seconds": 2.149,
+        "tps": 23.26,
+        "median": 2.004,
+        "p95": 2.049,
+        "blocks": [
+          29
+        ],
+        "cpu": 274.92,
+        "mib": 2911.4
+      },
+      {
+        "count": 100,
+        "seconds": 2.276,
+        "tps": 43.93,
+        "median": 1.995,
+        "p95": 2.071,
+        "blocks": [
+          31
+        ],
+        "cpu": 295.47,
+        "mib": 3001.4
+      },
+      {
+        "count": 500,
+        "seconds": 10.28,
+        "tps": 48.64,
+        "median": 1.789,
+        "p95": 2.127,
+        "blocks": [
+          33,
+          34,
+          35,
+          36,
+          37
+        ],
+        "cpu": 115.83,
+        "mib": 2980.3
+      }
+    ],
+    "target": 40,
+    "rpcSeconds": 2.23,
+    "syncSeconds": 4.1
+  }
+]
