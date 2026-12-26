@@ -5,7 +5,9 @@
     "test": "hardhat build && tsx --test test/*.test.ts",
     "compile": "hardhat build",
     "check": "tsc --noEmit",
-    "deploy": "tsx scripts/deploy.ts"
+    "deploy": "tsx scripts/deploy.ts",
+    "balances": "tsx scripts/token.ts",
+    "distribute": "tsx scripts/token.ts distribute"
   },
   "type": "module",
   "private": true,
