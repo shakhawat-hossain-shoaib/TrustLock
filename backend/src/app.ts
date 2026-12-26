@@ -1,3 +1,4 @@
+import { evidence } from "./evidence.js";
 import { docs } from "./spec.js";
 import express, { type ErrorRequestHandler } from "express";
 import helmet from "helmet";
@@ -45,6 +46,7 @@ app.get("/api/users/me", session, (_, res) =>
   res.json({ address: res.locals.address }),
 );
 app.use("/api", chain);
+app.use("/api", evidence);
 docs(app);
 const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   const status =
