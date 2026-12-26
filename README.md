@@ -22,6 +22,7 @@ The buyer and seller agree on terms privately. The buyer records the document di
 | --- | --- |
 | Trace a signature, payment or evidence file | [Architecture and trust boundaries](docs/architecture.md) |
 | Run a second network or check recovery | [Network operations](docs/network-setup.md) |
+| Inspect or distribute simulated TLT | [Token CLI](docs/smart-contracts.md#distribute-existing-simulated-tlt) |
 | Manage membership and access | [Validators](docs/validator-management.md) · [Node permissions](docs/permissioning.md) · [Accounts](docs/experiments/account-permissioning.md) |
 | Develop locally | [API and indexer](docs/api.md) · [Frontend](docs/frontend.md) · [Contributing](CONTRIBUTING.md) |
 | Monitor the running lab | [Prometheus and Grafana](docs/monitoring.md) |

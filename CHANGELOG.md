@@ -4,6 +4,8 @@
 
 ### Escrow and evidence
 
+- Added deployer-funded simulated TLT transfers, balance queries and duplicate payment checks to the [CLI](docs/smart-contracts.md#distribute-existing-simulated-tlt).
+
 - Added fixed-supply simulated TLT, escrow funding, delivery, settlement, arbitration and deadline-based expiry.
 - Added single-use wallet login, session logout, indexed agreement histories and encrypted evidence with on-chain commitments.
 - Added role dashboards, a block and receipt explorer, and live quorum and throughput charts.

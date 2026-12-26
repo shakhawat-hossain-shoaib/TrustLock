@@ -10,11 +10,18 @@ import time
 import tomllib
 from pathlib import Path
 
+# Use the checkout's installed dependencies when invoked with system python3.
+if __name__ == "__main__" and sys.prefix == sys.base_prefix:
+    python = Path(__file__).resolve().parent / ".venv/bin/python"
+    if python.is_file() and (python.parents[1] / "pyvenv.cfg").is_file():
+        os.execv(python, [str(python), *sys.argv])
+
 import requests
 import yaml
 from rich.console import Console
 from rich.table import Table
 
+from cli import tokens
 from cli.accounts import create_wallets, identities
 from cli.config import Layout, allocate, validate
 from cli.membership import change
@@ -411,6 +418,7 @@ def main():
     global NETWORK, LAYOUT
     parser = argparse.ArgumentParser(description="TrustLock Blockchain Network Manager")
     commands = parser.add_subparsers(dest="command", required=True)
+    tokens.register(commands)
     init = commands.add_parser("init", help="Create a fresh development network")
     init.add_argument("--nodes", type=int, default=4)
     init.add_argument("--chain-id", type=int, default=202613)
@@ -474,6 +482,9 @@ def main():
     LAYOUT = Layout(args.name, settings.get("prefix", "172.29.0"), settings.get("base", 9544))
     if args.command not in ("stop", "logs", "stop-node"):
         validate(NETWORK, settings, LAYOUT, yaml.safe_load((NETWORK / "docker-compose.yml").read_text()))
+    if args.command in tokens.COMMANDS:
+        tokens.run(args, NETWORK, settings, permission_plan)
+        return
     if args.command in diagnostics:
         run(args.command, LAYOUT, settings, get_enodes(nodes), rpc)
         return

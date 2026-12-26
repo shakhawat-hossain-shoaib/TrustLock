@@ -31,3 +31,25 @@ stateDiagram-v2
 Either trading party can cancel before funding or dispute before the applicable deadline. Both deadlines are absolute Unix seconds. At equality the timeout applies. Anyone can trigger expiry, but the recipient is fixed by state. Time alone does not execute transactions. During dispute only the assigned arbitrator can choose the outcome. After 30 days of inactivity the buyer can recover funds via expiry. This protects against indefinite lockup but exposes honest sellers to a nonresponsive arbitrator. Select an available arbitrator and allow adequate review time before acceptance.
 
 The auditor reads public state and events and has no special transaction privileges. Participants publish only evidence commitments. No owner withdrawal or recovery mechanism exists for accidental direct token transfers. The locked counter tracks funded obligations, excluding unsolicited transfers. The design assumes standard non-rebasing TLT with no transfer fees.
+
+## Distribute existing simulated TLT
+
+From the project root, use the [initialized devnet](getting-started.md) with an existing token deployment, encrypted application wallets and the matching compiled artifact. Run `(cd contracts && npm ci && npm run compile)` if the local build is missing. Compilation does not deploy a contract.
+
+```sh
+python3 trustlock.py list-token-balances
+python3 trustlock.py token-balance <wallet-address>
+python3 trustlock.py transfer-token --to <wallet-address> --amount <amount>
+```
+
+Replace the placeholders before running. The transfer command submits immediately. Verify the address against the intended MetaMask account first. The generated buyer identity can differ from the buyer's browser account. Use a positive decimal amount in whole-token units, such as `2.5`. The CLI reads the token decimals and rejects scientific notation, excess precision and invalid checksums.
+
+The commands target the local devnet on chain 202613 at port 9545. They verify runtime bytecode, token metadata, supply and the initial mint to the encrypted deployer wallet. Balance reads do not decrypt wallets. Transfers require both addresses on every configured account allowlist and a synchronized RPC. The account labels describe disk policy. Apply any outstanding policy changes before use. No account is added automatically.
+
+Signing uses the existing private wallet-password file. If it is absent, enter the keystore password at the hidden terminal prompt. Never pass credentials as command arguments. The sender is always the original deployer. The command sends an ERC-20 transfer with zero gas price and checks the receipt, Transfer event and balance changes.
+
+### Retry behavior
+
+The CLI treats the same token, deployer, recipient and base-unit amount as one distribution. For example, `2.50` and `2.5` refer to the same allocation. Even a previous matching transfer made outside the CLI blocks another identical payout. A different amount is a new payment.
+
+Before broadcasting, the CLI reserves the transaction hash under ignored `networks/devnet/token-transfers/`. Keep this directory with the network. If a timeout or crash occurs, check the printed hash in Explorer and compare both balances. An unresolved reservation blocks another submission even when no receipt is available. Do not delete a reservation to force a retry.

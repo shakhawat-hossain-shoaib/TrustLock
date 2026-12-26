@@ -10,13 +10,13 @@ export const zeroFee = { gasPrice: 0n, type: 0 };
 export const address = (role: string) => getAddress(read(root + "/wallets/" + role + ".json").address);
 export const artifact = (name: string) => read("artifacts/contracts/" + name + ".sol/" + name + ".json");
 
-export async function deployer() {
+export async function deployer(password?: string) {
   const network = await provider.getNetwork();
   if (network.chainId !== 202613n || (await provider.getBlock("latest"))?.baseFeePerGas !== 0n)
     throw new Error("Expected zero-fee devnet");
   const wallet = await Wallet.fromEncryptedJson(
     readFileSync(root + "/wallets/deployer.json", "utf8"),
-    readFileSync(root + "/wallet-password", "utf8"),
+    password ?? readFileSync(root + "/wallet-password", "utf8"),
   );
   if (wallet.address !== address("deployer")) throw new Error("Deployer mismatch");
   return wallet.connect(provider);
