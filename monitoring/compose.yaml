@@ -1,0 +1,49 @@
+name: trustlock-monitoring
+x-service: &service
+  network_mode: host
+  restart: unless-stopped
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+services:
+  exporter:
+    <<: *service
+    image: node:22.22.1-bookworm-slim
+    user: node
+    read_only: true
+    environment:
+      APP_PORT: "${APP_PORT:-8080}"
+    volumes:
+      - ./metrics.mjs:/app/metrics.mjs:ro
+      - ./exporter.mjs:/app/exporter.mjs:ro
+    command: ["node", "/app/exporter.mjs"]
+  prometheus:
+    <<: *service
+    image: prom/prometheus@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+    command:
+      - --web.listen-address=127.0.0.1:9090
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/trustlock.yml:ro
+      - metrics:/prometheus
+  grafana:
+    <<: *service
+    image: grafana/grafana@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
+    environment:
+      GF_SERVER_HTTP_ADDR: 127.0.0.1
+      GF_SERVER_HTTP_PORT: "3030"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    volumes:
+      - ./provisioning:/etc/grafana/provisioning:ro
+      - ./dashboards:/var/lib/trustlock:ro
+      - grafana:/var/lib/grafana
+volumes:
+  metrics:
+  grafana:

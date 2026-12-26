@@ -1,0 +1,313 @@
+{
+  "uid": "trustlock",
+  "title": "TrustLock \u00b7 Network health",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Validators",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "h": 4,
+        "w": 6
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trustlock-prom"
+      },
+      "targets": [
+        {
+          "expr": "trustlock_validators",
+          "refId": "A",
+          "legendFormat": "Validators",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "title": "Required quorum",
+      "type": "stat",
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "h": 4,
+        "w": 6
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trustlock-prom"
+      },
+      "targets": [
+        {
+          "expr": "trustlock_quorum",
+          "refId": "A",
+          "legendFormat": "Required quorum",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "Reachable nodes",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "h": 4,
+        "w": 6
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trustlock-prom"
+      },
+      "targets": [
+        {
+          "expr": "sum(trustlock_node_up)",
+          "refId": "A",
+          "legendFormat": "Reachable nodes",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "title": "Head age",
+      "type": "stat",
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "h": 4,
+        "w": 6
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trustlock-prom"
+      },
+      "targets": [
+        {
+          "expr": "time() - trustlock_head_timestamp_seconds",
+          "refId": "A",
+          "legendFormat": "Head age",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "title": "Transactions per second",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "h": 8,
+        "w": 12
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trustlock-prom"
+      },
+      "targets": [
+        {
+          "expr": "trustlock_transactions_per_second",
+          "refId": "A",
+          "legendFormat": "Transactions per second",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "title": "Indexer lag \u00b7 blocks",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "h": 8,
+        "w": 12
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trustlock-prom"
+      },
+      "targets": [
+        {
+          "expr": "trustlock_index_lag_blocks",
+          "refId": "A",
+          "legendFormat": "Indexer lag \u00b7 blocks",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "title": "Block height by node",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "h": 8,
+        "w": 12
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trustlock-prom"
+      },
+      "targets": [
+        {
+          "expr": "trustlock_node_height",
+          "refId": "A",
+          "legendFormat": "Node {{node}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "title": "Peers by node",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "h": 8,
+        "w": 12
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trustlock-prom"
+      },
+      "targets": [
+        {
+          "expr": "trustlock_node_peers",
+          "refId": "A",
+          "legendFormat": "Node {{node}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 9,
+      "title": "API availability",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "h": 8,
+        "w": 12
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trustlock-prom"
+      },
+      "targets": [
+        {
+          "expr": "trustlock_source_up",
+          "refId": "A",
+          "legendFormat": "{{endpoint}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 10,
+      "title": "Nodes syncing",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "h": 8,
+        "w": 12
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trustlock-prom"
+      },
+      "targets": [
+        {
+          "expr": "trustlock_node_syncing",
+          "refId": "A",
+          "legendFormat": "Node {{node}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    }
+  ]
+}

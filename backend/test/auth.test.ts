@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { Wallet } from "ethers";
+import { escrow, provider } from "../src/chain.js";
 import { app } from "../src/app.js";
 import { migrate, pool } from "../src/db.js";
 
@@ -10,6 +11,7 @@ test("wallet sessions consume challenges once, reject replay and expire", async 
   const server = app.listen(0, "127.0.0.1");
   t.after(async () => {
     server.close();
+    provider.destroy();
     await pool.end();
   });
   await once(server, "listening");
@@ -47,6 +49,17 @@ test("wallet sessions consume challenges once, reject replay and expire", async 
     (await (await request("users/me", undefined, token)).json()).address,
     wallet.address,
   );
+  const path = "escrows/1/evidence";
+  const file = path + "/a988bdf3-43cb-4a20-ad23-bb377446c689";
+  for (const [route, body] of [[path, undefined], [path, {}], [file, undefined]] as const) {
+    const anonymous = await request(route, body);
+    assert.equal(anonymous.status, 401);
+    assert.equal(anonymous.headers.get("cache-control"), "no-store");
+    const denied = await request(route, body, token);
+    assert.equal(denied.status, (await escrow.count()) > 0n ? 403 : 404);
+  }
+  const replay = await request("auth/verify", proof);
+  assert.equal(replay.status, 401);
   assert.equal((await request("auth/logout", {}, token)).status, 204);
   assert.equal((await request("users/me", undefined, token)).status, 401);
   const last = await challenge();

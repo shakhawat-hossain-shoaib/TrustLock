@@ -23,6 +23,8 @@ async function journey() {
   };
   const buyer = await actor("buyer"),
     seller = await actor("seller");
+  const buyerBefore = await token.balanceOf(address("buyer"));
+  const lockedBefore = await escrow.locked();
   const before = await token.balanceOf(address("seller"));
   const amount = parseEther("1");
   const now = (await provider.getBlock("latest"))!.timestamp;
@@ -61,6 +63,9 @@ async function journey() {
     }
     await send(await actor("arbitrator"), "resolve", n, false);
   }
+  assert.equal(await escrow.locked(), lockedBefore);
+  assert.equal(await token.balanceOf(address("buyer")),
+    mode === "release" ? buyerBefore - amount : buyerBefore);
   assert.equal((await escrow.agreement(n)).state, mode === "release" ? 5n : 6n);
   assert.equal(
     await token.balanceOf(address("seller")),

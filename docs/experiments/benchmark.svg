@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 620" role="img">
+<title>Throughput and receipt latency by validator count and account permissioning</title>
+<rect width="940" height="620" rx="16" fill="#f4f7f6"/>
+<g font-family="system-ui,sans-serif" fill="#162b27" font-size="15">
+<text x="26" y="34" font-size="23">Simulated TLT transfers</text>
+<text x="26" y="61" font-size="15">Validators · account permissioning</text>
+<text x="280" y="96" font-size="18">Transfers / second</text>
+<text x="610" y="96" font-size="18">95th percentile latency (s)</text>
+<text x="26" y="164" font-size="17">10 tx</text>
+<text x="116" y="124" font-size="15">4 nodes · off</text>
+<rect x="280" y="110" height="16" width="22.72" rx="3" fill="#85bbae"/>
+<text x="309.72356895498064" y="124" font-size="15">4.85</text>
+<rect x="610" y="110" height="16" width="211.49" rx="3" fill="#85bbae"/>
+<text x="828.491862567812" y="124" font-size="15">2.03</text>
+<text x="116" y="148" font-size="15">4 nodes · on</text>
+<rect x="280" y="134" height="16" width="22.86" rx="3" fill="#08624d"/>
+<text x="309.8641271134651" y="148" font-size="15">4.88</text>
+<rect x="610" y="134" height="16" width="211.28" rx="3" fill="#08624d"/>
+<text x="828.2839059674502" y="148" font-size="15">2.03</text>
+<text x="116" y="172" font-size="15">7 nodes · off</text>
+<rect x="280" y="158" height="16" width="22.86" rx="3" fill="#96b6df"/>
+<text x="309.8641271134651" y="172" font-size="15">4.88</text>
+<rect x="610" y="158" height="16" width="210.97" rx="3" fill="#96b6df"/>
+<text x="827.9719710669077" y="172" font-size="15">2.03</text>
+<text x="116" y="196" font-size="15">7 nodes · on</text>
+<rect x="280" y="182" height="16" width="22.68" rx="3" fill="#31558a"/>
+<text x="309.67671623548586" y="196" font-size="15">4.84</text>
+<rect x="610" y="182" height="16" width="212.53" rx="3" fill="#31558a"/>
+<text x="829.5316455696202" y="196" font-size="15">2.04</text>
+<text x="26" y="289" font-size="17">50 tx</text>
+<text x="116" y="249" font-size="15">4 nodes · off</text>
+<rect x="280" y="235" height="16" width="109.21" rx="3" fill="#85bbae"/>
+<text x="396.2136891423915" y="249" font-size="15">23.31</text>
+<rect x="610" y="235" height="16" width="211.18" rx="3" fill="#85bbae"/>
+<text x="828.1799276672695" y="249" font-size="15">2.03</text>
+<text x="116" y="273" font-size="15">4 nodes · on</text>
+<rect x="280" y="259" height="16" width="110.85" rx="3" fill="#08624d"/>
+<text x="397.8535343247097" y="273" font-size="15">23.66</text>
+<rect x="610" y="259" height="16" width="208.06" rx="3" fill="#08624d"/>
+<text x="825.0605786618445" y="273" font-size="15">2.00</text>
+<text x="116" y="297" font-size="15">7 nodes · off</text>
+<rect x="280" y="283" height="16" width="101.16" rx="3" fill="#96b6df"/>
+<text x="388.15502138928497" y="297" font-size="15">21.59</text>
+<rect x="610" y="283" height="16" width="230.00" rx="3" fill="#96b6df"/>
+<text x="847.0" y="297" font-size="15">2.21</text>
+<text x="116" y="321" font-size="15">7 nodes · on</text>
+<rect x="280" y="307" height="16" width="108.98" rx="3" fill="#31558a"/>
+<text x="395.9794255449175" y="321" font-size="15">23.26</text>
+<rect x="610" y="307" height="16" width="213.05" rx="3" fill="#31558a"/>
+<text x="830.0515370705243" y="321" font-size="15">2.05</text>
+<text x="26" y="414" font-size="17">100 tx</text>
+<text x="116" y="374" font-size="15">4 nodes · off</text>
+<rect x="280" y="360" height="16" width="196.69" rx="3" fill="#85bbae"/>
+<text x="483.6877164391933" y="374" font-size="15">41.98</text>
+<rect x="610" y="360" height="16" width="222.93" rx="3" fill="#85bbae"/>
+<text x="839.9294755877035" y="374" font-size="15">2.14</text>
+<text x="116" y="398" font-size="15">4 nodes · on</text>
+<rect x="280" y="384" height="16" width="204.28" rx="3" fill="#08624d"/>
+<text x="491.2778569973518" y="398" font-size="15">43.60</text>
+<rect x="610" y="384" height="16" width="218.87" rx="3" fill="#08624d"/>
+<text x="835.874321880651" y="398" font-size="15">2.10</text>
+<text x="116" y="422" font-size="15">7 nodes · off</text>
+<rect x="280" y="408" height="16" width="204.14" rx="3" fill="#96b6df"/>
+<text x="491.13729883886737" y="422" font-size="15">43.57</text>
+<rect x="610" y="408" height="16" width="213.68" rx="3" fill="#96b6df"/>
+<text x="830.6754068716094" y="422" font-size="15">2.06</text>
+<text x="116" y="446" font-size="15">7 nodes · on</text>
+<rect x="280" y="432" height="16" width="205.82" rx="3" fill="#31558a"/>
+<text x="492.8239967406804" y="446" font-size="15">43.93</text>
+<rect x="610" y="432" height="16" width="215.34" rx="3" fill="#31558a"/>
+<text x="832.3390596745028" y="446" font-size="15">2.07</text>
+<text x="26" y="539" font-size="17">500 tx</text>
+<text x="116" y="499" font-size="15">4 nodes · off</text>
+<rect x="280" y="485" height="16" width="229.63" rx="3" fill="#85bbae"/>
+<text x="516.6251782440415" y="499" font-size="15">49.01</text>
+<rect x="610" y="485" height="16" width="214.40" rx="3" fill="#85bbae"/>
+<text x="831.4032549728752" y="499" font-size="15">2.06</text>
+<text x="116" y="523" font-size="15">4 nodes · on</text>
+<rect x="280" y="509" height="16" width="230.00" rx="3" fill="#08624d"/>
+<text x="517.0" y="523" font-size="15">49.09</text>
+<rect x="610" y="509" height="16" width="212.32" rx="3" fill="#08624d"/>
+<text x="829.3236889692586" y="523" font-size="15">2.04</text>
+<text x="116" y="547" font-size="15">7 nodes · off</text>
+<rect x="280" y="533" height="16" width="227.66" rx="3" fill="#96b6df"/>
+<text x="514.6573640252598" y="547" font-size="15">48.59</text>
+<rect x="610" y="533" height="16" width="222.62" rx="3" fill="#96b6df"/>
+<text x="839.617540687161" y="547" font-size="15">2.14</text>
+<text x="116" y="571" font-size="15">7 nodes · on</text>
+<rect x="280" y="557" height="16" width="227.89" rx="3" fill="#31558a"/>
+<text x="514.8916276227337" y="571" font-size="15">48.64</text>
+<rect x="610" y="557" height="16" width="221.16" rx="3" fill="#31558a"/>
+<text x="838.1618444846292" y="571" font-size="15">2.13</text>
+</g></svg>

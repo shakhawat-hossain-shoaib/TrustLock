@@ -2,6 +2,7 @@ name: trustlock-app
 services:
   db:
     image: postgres:17-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_DB: trustlock
       POSTGRES_USER: trustlock
@@ -10,14 +11,44 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     ports:
-      - "127.0.0.1:55432:5432"
+      - "127.0.0.1:${PGPORT:-55432}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U trustlock -d trustlock"]
       interval: 5s
       timeout: 3s
       retries: 12
+  app:
+    build: .
+    restart: unless-stopped
+    network_mode: host
+    user: "${LAB_UID:-1000}:${LAB_GID:-1000}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT: "${APP_PORT:-8080}"
+      PGPORT: "${PGPORT:-55432}"
+      APP_ORIGIN: http://127.0.0.1:${APP_PORT:-8080}
+      DB_PASSWORD_FILE: /run/secrets/db_password
+      EVIDENCE_KEY_FILE: /run/secrets/evidence_key
+    secrets: [db_password, evidence_key]
+    volumes:
+      - ${LAB_ROOT:-./networks/devnet}/config/network.json:/lab/config/network.json:ro
+      - ${LAB_ROOT:-./networks/devnet}/deployments:/lab/deployments:ro
+      - ${LAB_ROOT:-./networks/devnet}/evidence:/lab/evidence
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:${APP_PORT:-8080}/api/network/stats').then(r=>process.exit(r.ok?0:1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 4
 secrets:
+  evidence_key:
+    file: ${LAB_ROOT:-./networks/devnet}/private/evidence_key
   db_password:
-    file: ./networks/devnet/private/db_password
+    file: ${LAB_ROOT:-./networks/devnet}/private/db_password
 volumes:
   pgdata:

@@ -95,3 +95,25 @@ test("landing and dashboard accessibility", async ({ page }) => {
     );
   }
 });
+
+test("network charts link to blocks and support historical lookup", async ({ page }) => {
+  await page.goto("/#network");
+  await expect(page.getByText(/QBFT commit seals · [1-9]/)).toBeVisible();
+  await expect(page.getByText(/Current quorum \d+/)).toBeVisible();
+  await page.getByRole("link", { name: /Transactions per second/ }).last().click();
+  await expect(page.locator("details[open]")).toHaveCount(1);
+  await page.getByLabel("Block number or transaction hash").fill("0");
+  await page.getByRole("button", { name: "Look up" }).click();
+  await expect(page.locator("summary")).toContainText("Block 0 ·");
+  await page.getByText("Latest blocks").click();
+  await expect(page.locator("summary").first()).toBeVisible();
+});
+
+test("login challenge identifies this workspace", async ({ request, baseURL }) => {
+  const response = await request.post("/api/auth/nonce", {
+    data: { address: Wallet.createRandom().address },
+  });
+  expect(response.ok()).toBeTruthy();
+  const { message } = await response.json();
+  expect(message).toContain("URI: " + new URL(baseURL!).origin + "\n");
+});
